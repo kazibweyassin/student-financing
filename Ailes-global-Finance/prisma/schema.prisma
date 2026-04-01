@@ -1,0 +1,126 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model StudentFinancingLead {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  firstName    String?
+  lastName     String?
+  phone        String?
+  country      String?
+  status       String   @default("LEAD")
+  source       String   @default("landing_page")
+  utm_source   String?
+  utm_campaign String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  loanApplication LoanApplication?
+
+  @@index([email, status])
+}
+
+model LoanApplication {
+  id               String   @id @default(cuid())
+  leadId           String   @unique
+  firstName        String
+  lastName         String
+  email            String   @unique
+  phone            String
+  dateOfBirth      DateTime
+  country          String
+  currentDegree    String
+  targetUniversity String
+  targetProgram    String
+  targetCountry    String
+  expectedStart    DateTime
+  totalCost        Float
+  tuitionCost      Float
+  livingExpenses   Float
+  requestedAmount  Float
+  otherFunding     Float?
+  currentlyWorking Boolean
+  jobTitle         String?
+  salary           Float?
+  isaPercentage    Float    @default(3.5)
+  isaMaxYears      Int      @default(6)
+  graceMonths      Int      @default(6)
+  status           String   @default("PENDING")
+  approvedAmount   Float?
+  approvalDate     DateTime?
+  approverNotes    String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  submittedAt      DateTime?
+
+  lead      StudentFinancingLead @relation(fields: [leadId], references: [id])
+  documents Document[]
+  loan      Loan?
+
+  @@index([status, email])
+}
+
+model Loan {
+  id                 String   @id @default(cuid())
+  applicationId      String   @unique
+  principalAmount    Float
+  isaPercentage      Float
+  maxRepaymentYears  Int
+  graceMonthsEndDate DateTime
+  status             String   @default("ACTIVE")
+  totalRepaid        Float    @default(0)
+  remainingBalance   Float
+  currentSalary      Float?
+  lastSalaryUpdate   DateTime?
+  employmentStatus   String?
+  disbursementDate   DateTime?
+  disbursementTo     String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  estimatedEndDate   DateTime
+
+  application Loan              @relation(fields: [applicationId], references: [id])
+  payments    Payment[]
+  documents   Document[]
+
+  @@index([status, id])
+}
+
+model Payment {
+  id        String   @id @default(cuid())
+  loanId    String
+  amount    Float
+  dueDate   DateTime
+  paidDate  DateTime?
+  status    String   @default("PENDING")
+  method    String
+  reference String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  loan Loan @relation(fields: [loanId], references: [id])
+
+  @@index([loanId, status])
+}
+
+model Document {
+  id            String   @id @default(cuid())
+  applicationId String?
+  loanId        String?
+  type          String
+  filename      String
+  fileUrl       String
+  fileSize      Int
+  uploadedAt    DateTime @default(now())
+
+  application LoanApplication? @relation(fields: [applicationId], references: [id])
+  loan        Loan?            @relation(fields: [loanId], references: [id])
+
+  @@index([applicationId, loanId])
+}
